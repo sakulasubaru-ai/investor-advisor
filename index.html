@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互動式量化投資策略診斷與智能顧問系統</title>
+    
+    <!-- Google Fonts: Inter (Content) & Outfit (Headers) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Styling -->
+    <link rel="stylesheet" href="index.css">
+    
+    <!-- MathJax for rendering LaTeX equations -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- Main Panel (Left Columns) -->
+        <div class="main-content">
+            
+            <!-- Header bar -->
+            <header>
+                <div>
+                    <h1 class="brand-title">
+                        📊 TWII Quant Advisor
+                    </h1>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                        基於 ARMA-GARCH 波動度與 VaR 的動態資產分配診斷系統
+                    </p>
+                </div>
+                <div class="market-status-tag">
+                    <span id="market-risk-dot" class="status-dot"></span>
+                    <span id="market-risk" style="font-weight: 600;">載入中...</span>
+                    <span style="color: var(--text-muted); margin: 0 0.2rem;">|</span>
+                    <span id="latest-date" style="color: var(--text-secondary);">2026-08-18</span>
+                </div>
+            </header>
+            
+            <!-- Row 1: Key Metrics & Market Volatility Timeline -->
+            <div class="dashboard-row-1">
+                
+                <!-- Left metrics box -->
+                <div class="glass-card">
+                    <h2 class="card-title">📈 當前市場指標</h2>
+                    
+                    <div class="metric-tile">
+                        <span class="metric-label">台指收盤點位 (TWII)</span>
+                        <span id="latest-close" class="metric-value highlight">--</span>
+                    </div>
+                    
+                    <div class="metric-tile">
+                        <span class="metric-label">GARCH 即時波動率</span>
+                        <span id="latest-garch" class="metric-value">--</span>
+                    </div>
+                    
+                    <div class="metric-tile">
+                        <span class="metric-label">歷史平均波動率</span>
+                        <span id="average-garch" class="metric-value" style="color: var(--text-muted);">--</span>
+                    </div>
+                    
+                    <div class="metric-tile">
+                        <span class="metric-label">99% Parametric VaR</span>
+                        <span id="var-parametric" class="metric-value text-warning">--</span>
+                    </div>
+                    
+                    <div class="metric-tile">
+                        <span class="metric-label">99% Historical VaR</span>
+                        <span id="var-historical" class="metric-value text-warning">--</span>
+                    </div>
+                    
+                    <div class="metric-tile">
+                        <span class="metric-label">99% Monte Carlo VaR</span>
+                        <span id="var-monte-carlo" class="metric-value text-warning">--</span>
+                    </div>
+                </div>
+                
+                <!-- Right chart box -->
+                <div class="glass-card">
+                    <h2 class="card-title">📉 台股波動趨勢分析 (近150交易日)</h2>
+                    <div class="chart-container">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                </div>
+                
+            </div>
+
+            <!-- Row 2: VaR Backtest results timeline -->
+            <div class="glass-card">
+                <h2 class="card-title">⚠️ 99% 風險值 (Value at Risk) 回測與極端收益邊界對比</h2>
+                <div class="chart-container" style="height: 180px;">
+                    <canvas id="varChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Row 3: Investor Personality Selection Grid -->
+            <div>
+                <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.3rem; margin-bottom: 0.8rem; font-weight: 700; color: #a5b4fc;">
+                    👤 選擇您的投資性格，探索專屬策略
+                </h2>
+                
+                <div class="personality-grid">
+                    <div class="glass-card personality-card chase" data-personality="chase">
+                        <h3>衝動追高型</h3>
+                        <p>順勢追價・情緒主導</p>
+                    </div>
+                    <div class="glass-card personality-card hedge" data-personality="hedge">
+                        <h3>極度避險型</h3>
+                        <p>保本第一・焦慮回撤</p>
+                    </div>
+                    <div class="glass-card personality-card confident" data-personality="confident">
+                        <h3>過度自信型</h3>
+                        <p>逆勢抄底・開大槓桿</p>
+                    </div>
+                    <div class="glass-card personality-card passive" data-personality="passive">
+                        <h3>理性被動型</h3>
+                        <p>長線複利・紀律DCA</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Row 4: Selected Strategy Workspace & Simulator -->
+            <div id="strategy-section" class="glass-card strategy-workspace theme-passive">
+                
+                <!-- Strategy Intro / Details -->
+                <div>
+                    <h2 id="strategy-name" class="card-title">載入中...</h2>
+                    
+                    <div class="tab-header">
+                        <button class="tab-btn active" data-tab="strategy-desc">策略介紹</button>
+                        <button class="tab-btn" data-tab="strategy-risk">風險控管</button>
+                        <button class="tab-btn" data-tab="strategy-yields">預測收益</button>
+                    </div>
+                    
+                    <div id="strategy-desc" class="tab-pane active strategy-description">
+                        <div id="strategy-desc-content">載入中...</div>
+                    </div>
+                    
+                    <div id="strategy-risk" class="tab-pane strategy-description">
+                        <div id="strategy-risk-content">載入中...</div>
+                    </div>
+                    
+                    <div id="strategy-yields" class="tab-pane strategy-description">
+                        <div id="strategy-yields-content">載入中...</div>
+                        <hr style="border: 0; border-top: 1px solid var(--card-border); margin: 1rem 0;">
+                        <!-- Mini path forecast rendering -->
+                        <h4 style="margin-bottom: 0.5rem;">未來 30 日蒙地卡羅價格路徑模擬</h4>
+                        <div class="chart-container" style="height: 180px;">
+                            <canvas id="pathChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Strategy Portfolio Risk Simulator -->
+                <div style="border-left: 1px solid var(--card-border); padding-left: 1.5rem;" class="simulator-sidebar">
+                    <h3 class="card-title" style="border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem; margin-bottom: 1.25rem;">
+                        ⚙️ 策略風險模擬器
+                    </h3>
+                    
+                    <div class="sim-form-group">
+                        <label>
+                            <span>投資組合金額 (NTD)</span>
+                            <span id="sim-portfolio-val" class="val">--</span>
+                        </label>
+                        <input id="sim-portfolio" type="range" min="100000" max="10000000" step="100000" value="1000000" class="sim-slider">
+                    </div>
+                    
+                    <div class="sim-form-group">
+                        <label>
+                            <span>目標收益率 (30天)</span>
+                            <span id="sim-target-val" class="val">--</span>
+                        </label>
+                        <input id="sim-target" type="range" min="1" max="20" step="0.5" value="5" class="sim-slider">
+                    </div>
+                    
+                    <div class="sim-form-group">
+                        <label>
+                            <span>信心水準 (Confidence Level)</span>
+                            <span id="sim-confidence-val" class="val">--</span>
+                        </label>
+                        <input id="sim-confidence" type="range" min="90" max="99" step="1" value="99" class="sim-slider">
+                    </div>
+                    
+                    <div class="simulator-result-box">
+                        <h4 style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem; font-weight: 600;">模擬評估結果</h4>
+                        
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.85rem;">
+                            <span style="color: var(--text-muted);">單日最大估計損失 (VaR):</span>
+                            <span id="sim-var-dollar" style="font-weight: 700; color: var(--danger);">--</span>
+                        </div>
+                        
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.85rem;">
+                            <span style="color: var(--text-muted);">預期風險值佔比 (%):</span>
+                            <span id="sim-var-percent" style="font-weight: 600;">--</span>
+                        </div>
+                        
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.85rem;">
+                            <span style="color: var(--text-muted);">目標收益實現機率:</span>
+                            <span id="sim-prob-success" style="font-weight: 600; color: var(--success);">--</span>
+                        </div>
+                        
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                            <span style="color: var(--text-muted);">最大預估回撤 (Drawdown):</span>
+                            <span id="sim-max-drawdown" style="font-weight: 600;">--</span>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+            
+        </div>
+        
+        <!-- Chatbot Panel (Right Column) -->
+        <div class="glass-card chatbot-panel">
+            <div class="chat-header">
+                <h3 class="card-title" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">
+                    💬 量化理財智能助手
+                </h3>
+                <button id="settings-btn" class="settings-btn" title="設定 Gemini API Key">
+                    ⚙️<span id="api-key-indicator" class="api-key-indicator" style="display: none;">API Live</span>
+                </button>
+            </div>
+            
+            <!-- Messages stream -->
+            <div id="chat-messages" class="chat-messages">
+                <!-- Dynamically populated -->
+            </div>
+            
+            <!-- Quick Suggestion Pills -->
+            <div id="chat-suggestions" class="chat-suggestions">
+                <span class="suggestion-pill" data-query="為什麼衝動追高需要GARCH止損？">追高停損邏輯</span>
+                <span class="suggestion-pill" data-query="避險型策略如何用 VaR 控管資金？">避險VaR控量</span>
+                <span class="suggestion-pill" data-query="過度自信型如何控制倉位？">過度自信反比控倉</span>
+                <span class="suggestion-pill" data-query="什麼是 GARCH 模型？與一般波動率差別？">什麼是 GARCH</span>
+                <span class="suggestion-pill" data-query="解釋名詞：VaR 風險值">解釋 VaR</span>
+                <span class="suggestion-pill" data-query="解釋名詞：Covered Call">解釋備兌開倉</span>
+            </div>
+            
+            <!-- Input container -->
+            <div class="chat-input-container">
+                <input id="chat-input" type="text" class="chat-input" placeholder="詢問關於量化策略或名詞解釋...">
+                <button id="chat-send-btn" class="chat-send-btn">發送</button>
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- Scripts data first, then chatbot logic, then app logic -->
+    <script src="market_data.js"></script>
+    <script src="chatbot.js"></script>
+    <script src="app.js"></script>
+
+</body>
+</html>
